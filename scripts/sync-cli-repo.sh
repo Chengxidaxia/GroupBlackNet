@@ -28,7 +28,15 @@ if [ "${1:-}" = "--dry" ]; then
 fi
 
 echo "==> 推送到 $REMOTE"
-git push "$REMOTE" "$BRANCH:main"
+# 这台机器上 git 的凭据助手经常拿不到 token，直接用 gh 的令牌喂给 askpass
+GH="$(command -v gh || echo K:/github_cli/bin/gh.exe)"
+ASKPASS="$(mktemp)"
+printf '#!/bin/sh\necho "$GH_TOKEN"\n' > "$ASKPASS"
+chmod +x "$ASKPASS"
+GH_TOKEN="$(GH_CONFIG_DIR="${GH_CONFIG_DIR:-K:/github_cli/config}" "$GH" auth token)" \
+  GIT_ASKPASS="$ASKPASS" GIT_TERMINAL_PROMPT=0 \
+  git -c credential.helper= push "$REMOTE" "$BRANCH:main"
+rm -f "$ASKPASS"
 
 echo
 echo "完成。打新版本："
