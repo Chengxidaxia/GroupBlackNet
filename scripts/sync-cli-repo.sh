@@ -18,6 +18,8 @@ BRANCH="cli-mirror"
 cd "$(dirname "$0")/.."
 
 echo "==> 拆出 cli/ 的独立历史"
+# -b 遇到同名分支会直接失败（而且错误被吞掉，看起来像卡住）：先清掉上一轮的镜像分支
+git branch -D "$BRANCH" >/dev/null 2>&1 || true
 sha=$(git subtree split --prefix=cli -b "$BRANCH" 2>/dev/null | tail -1)
 echo "    $sha"
 
