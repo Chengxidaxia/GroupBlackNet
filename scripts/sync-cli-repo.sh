@@ -38,7 +38,8 @@ chmod +x "$ASKPASS"
 GH_TOKEN="$(GH_CONFIG_DIR="${GH_CONFIG_DIR:-K:/github_cli/config}" "$GH" auth token)" \
   GIT_ASKPASS="$ASKPASS" GIT_TERMINAL_PROMPT=0 \
   git -c credential.helper= push "$REMOTE" "$BRANCH:main"
-rm -f "$ASKPASS"
+# 临时 askpass 删不掉不算失败（某些环境下 rm 会被拦，返回非 0 会让脚本误报）
+rm -f "$ASKPASS" || true
 
 echo
 echo "完成。打新版本："
