@@ -15,6 +15,10 @@
 //   - 路径或标题含 proxy 的，一律丢掉
 //   - 机械提交（sync: / index: publish / chore: / Merge / 只改 .workbuddy 或锁文件）不计入
 //   - 主仓库按「提交涉及的文件」判定；书阁仓库只按提交信息判定（列表接口不带 files）
+//   - 书阁仓库的「书内容重发」提交（`book part N/M: <id>` / `book: <书名> (publish ...)`
+//     / `book: unpublish ...` 等，一切以 `book` + 空白或冒号开头的标题）
+//     属重新发布而非项目更新 → 一律丢弃。
+//     该规则仅用于书阁仓库，避免误伤主仓库里真正以 book: 开头的代码提交。
 // ============================================================
 
 import fs from 'node:fs';
@@ -48,6 +52,18 @@ function sinceOf() {
 
 /* ---------- 过滤 ---------- */
 const MECHANICAL = /^(sync:|index:\s*publish|chore[:(]|docs?:\s*bump|Merge\b|Revert\b)/i;
+// 书阁仓库专用：书内容重发（发布器自动提交，1 行 level 的清单/正文变化）。
+// 形态实测只有两类：`book part N/M: <id>` 与 `book: <书名> (publish|unpublish ...)`，
+// 放宽到「以 book + 空白/冒号开头」即可全覆盖，发布器以后改措辞（比如去掉 part 编号、
+// 用全角冒号）也不会漏。
+//
+// **不能并进 MECHANICAL**：主仓库有真正的功能提交也以 book 开头
+// （`book: login gate on shelf…`、`book: no default category…`、`book 加 package.json…`），
+// 进通用规则会把它们当机械提交丢掉。这条只在 bookCommits() 里对书阁仓库生效。
+//
+// 另注：这些提交是发布器一次性产物，起点（lastPostAt）没推进时会一直落在窗口内，
+// 靠这条规则挡，而不是靠窗口自然滑走。
+const BOOK_REPUBLISH = /^book(\s|[:：])/i;
 const SKIP_PATH = /^(\.workbuddy\/|_edge[^/]*\/|package-lock\.json$|\.DS_Store$|新建文本文档)/;
 
 function isNoise(subject, files) {
@@ -114,7 +130,7 @@ async function bookCommits(iso) {
       hash: c.sha.slice(0, 7),
       date: c.commit.author.date,
       subject: c.commit.message.split('\n')[0],
-    })).filter((c) => !isNoise(c.subject));
+    })).filter((c) => !isNoise(c.subject) && !BOOK_REPUBLISH.test(c.subject));
   } catch (e) {
     return [{ err: '书阁接口请求失败：' + e.message }];
   }
