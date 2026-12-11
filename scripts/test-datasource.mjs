@@ -64,7 +64,8 @@ const eq = (name, got, want) => {
 
 const isSite = u => u.startsWith('http://site.local/docs/books/');
 const isCdn = u => u.includes('jsdelivr.net/gh/Chengxidaxia/BookBlackNet@main/');
-const isRaw = u => u.includes('raw.githubusercontent.com/Chengxidaxia/BookBlackNet/main/');
+// 第三层已由 raw 直连改为本站 BFF（/api/repo?text=1&p=…），语义仍是「仓库兜底」
+const isRaw = u => u.includes('/api/repo?') && decodeURIComponent(u).includes('text=1&p=docs/books/');
 
 /* T1 同源命中 */
 {
@@ -84,7 +85,7 @@ const isRaw = u => u.includes('raw.githubusercontent.com/Chengxidaxia/BookBlackN
 
 /* T3 CDN 全挂 → raw */
 {
-  const { api } = load(u => (isRaw(u) && u.includes('index.json')) ? { body: INDEX } : null);
+  const { api } = load(u => (isRaw(u) && decodeURIComponent(u).includes('index.json')) ? { body: INDEX } : null);
   const r = await api.loadIndex();
   eq('T3 CDN 失败回退 raw', r.source, 'raw');
 }

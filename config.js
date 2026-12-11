@@ -26,29 +26,18 @@ window.BLACKNET = {
   // 目录结构：vditor/4.0.1/dist/…（Vditor 的 cdn 选项会自动在其后拼 dist/）
   VDITOR_BASE: 'vditor/4.0.1',
 
-  // ---- 前端同源反代（仅前端使用，后端不需要任何改动）----
-  // 后端 CORS 只放行固定域名，站点换域名部署（Vercel / 自定义域 / 预览域）
-  // 后数据接口会被浏览器拦掉。这里让前端在「需要的时候」改走站点同源路径：
-  //     https://api.blacknet.cc.cd/?first=24  →  /proxy/api.blacknet.cc.cd/?first=24
-  // 转发规则写在 netlify.toml（同源请求不做 CORS 校验，后端一行都不用改）。
+  // ---- 站点同源反代：已停用（合规）----
+  // Vercel 的 Fair Use / 使用条款把「代理」（proxy）列为禁止用途：不允许把平台
+  // 当成反向代理去转发第三方流量。原 /proxy/<host>/<path> 转发规则已从
+  // vercel.json 删除，前端也不再发这类请求。
   //
-  // mode : 'auto'   先试反代，站点没配就自动改直连（默认，推荐）
-  //        'always' 只走反代（强制，站点没配就直接失败，便于排查）
-  //        'off'    完全直连（关掉这套机制）
-  // hosts: 允许走反代的地址。**只放只读接口**；oauth / upload 依赖 Cookie，
-  //        经反代后 Cookie 的 Domain 对不上会掉登录态，绝不能加进来。
-  //
-  // skipOn: 在这些「本页域名」上直接直连 —— 后端 CORS 本来就放行它们，
-  //         没必要先发一次 /proxy 探测（只会白多几百毫秒）。
-  //         换成别的域部署时不用改这里，新域没命中 skipOn 就会自动走反代。
+  // 生产域 grp.blacknet.cc.cd 本来就在后端 CORS 白名单里，直连即可；
+  // 换域名部署（预览域）若需取数，正确做法是把新域加进后端 CORS 白名单，
+  // 而不是重新打开站点转发。
   PROXY: {
-    mode: 'auto',
+    mode: 'off',
     base: '/proxy',
-    hosts: [
-      'api.blacknet.cc.cd'        // 文章列表 / 详情 / 分类 / 公告（全部 GET）
-    ],
-    skipOn: [
-      'grp.blacknet.cc.cd'        // 生产域：后端 CORS 白名单里，直连即可
-    ]
+    hosts: [],
+    skipOn: []
   }
 };

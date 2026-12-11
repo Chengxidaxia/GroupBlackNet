@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "bash scripts/netlify-build.sh",
+  "buildCommand": "bash scripts/build.sh",
   "outputDirectory": "dist",
   "cleanUrls": true,
   "trailingSlash": false,
@@ -12,14 +12,7 @@
     { "source": "/api/gh/:path*", "destination": "/api/gh" },
     { "source": "/api/oauth/:path*", "destination": "/api/oauth" },
     { "source": "/api/oauth", "destination": "/api/oauth" },
-    { "source": "/api/content", "destination": "/api/content" },
-
-    { "source": "/proxy/api.github.com/:path*", "destination": "https://api.github.com/:path*" },
-    { "source": "/proxy/raw.githubusercontent.com/:path*", "destination": "https://raw.githubusercontent.com/:path*" },
-    { "source": "/proxy/oauth.blacknet.cc.cd/:path*", "destination": "https://oauth.blacknet.cc.cd/:path*" },
-    { "source": "/proxy/upload.blacknet.cc.cd/:path*", "destination": "https://upload.blacknet.cc.cd/:path*" },
-    { "source": "/proxy/img.blacknet.cc.cd/:path*", "destination": "https://img.blacknet.cc.cd/:path*" },
-    { "source": "/proxy/api.blacknet.cc.cd/:path*", "destination": "https://api.blacknet.cc.cd/:path*" }
+    { "source": "/api/content", "destination": "/api/content" }
   ],
   "headers": [
     {

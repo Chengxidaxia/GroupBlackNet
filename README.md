@@ -35,8 +35,10 @@
 - **写入**：GitHub OAuth 授权后把令牌放进 `github_token` Cookie（`Domain=.blacknet.cc.cd`，
   HttpOnly），写接口靠它鉴权。Cookie 全子域生效，所以书阁也用同一套登录态。
 - **后端不在本仓库**：`backend/` 是 CF Worker 源码，含凭据，已 gitignore。仓库里的
-  `netlify/functions/*-core.mjs` 是与平台无关的核心逻辑，Vercel Function 与 Netlify Function
-  共用同一份。
+  `lib/*-core.mjs` 是与平台无关的核心逻辑（`api/*.js` 只是 Vercel 入口）。
+- **不做平台代理**：站点不再提供 `/proxy/<host>/<path>` 透传。Vercel 的 Acceptable Use
+  Policy 明确禁止 "proxy"，Fair Use Guidelines 也把 "Proxies and VPNs" 列为 never fair use；
+  需要第三方数据时，一律由自家 Function 去查（官方允许 "Functions that query DBs or APIs"）。
 
 ### 分类与公告从哪来
 
@@ -103,9 +105,8 @@ GroupBlackNet/
 │  ├─ data/              categories.json / announcements.json / imgmap.json
 │  └─ vendor/            marked.min.js / purify.min.js
 ├─ vditor/4.0.0/dist/    自托管 Vditor（编辑器与预览）
-├─ api/                  Vercel Functions 入口
-├─ netlify/functions/    平台无关核心 + Netlify 入口（与 api/ 共用 -core.mjs）
-├─ netlify.toml          Netlify 备用部署配置（redirects / headers）
+├─ api/                  Vercel Functions 入口（薄适配层）
+├─ lib/                  平台无关核心（api-core / gh-core / oauth-core）
 ├─ vercel.json           Vercel 配置（cleanUrls / rewrites / headers）
 ├─ scripts/              构建、同步、迁移、单测脚本
 ├─ CLIENTApplication/    Swing 桌面客户端
@@ -139,12 +140,12 @@ python -m http.server 8123
 
 ## 4. 部署
 
-生产跑在 **Vercel**（`grp.blacknet.cc.cd`，`server: Vercel`），Netlify 与 GitHub Pages 保留为备用通道。
+生产跑在 **Vercel**（`grp.blacknet.cc.cd`，`server: Vercel`）；GitHub Pages 仅作纯静态只读镜像。
 完整步骤、环境变量、DNS、缓存与故障排查见 **[DEPLOY.md](DEPLOY.md)**。
 
 | 关键点 | 说明 |
 |---|---|
-| 构建命令 | `bash scripts/netlify-build.sh`（脚本名沿用历史，Vercel 也在用） |
+| 构建命令 | `bash scripts/build.sh` |
 | 输出目录 | `dist` |
 | `cleanUrls` | 线上路径没有 `.html`（`/about` 而不是 `/about.html`），导航高亮按「去扩展名后比对」实现；页面内链接两种写法都可用 |
 | 构建自检 | 脚本会检查关键文件是否存在、每个 `.book` 是否为清单或密文、并打印产物文件数与体积，任一失败即中止 |
@@ -168,7 +169,7 @@ python -m http.server 8123
 
 | 脚本 | 作用 |
 |---|---|
-| `scripts/netlify-build.sh` | 组装 `dist/`：只复制站点需要的文件，排除源码、脚本、`.md`、`_edge*` |
+| `scripts/build.sh` | 组装 `dist/`：只复制站点需要的文件，排除源码、脚本、`.md`、`_edge*` |
 | `scripts/sync-book-repo.sh` | 把 `book/` 同步到 `BookBlackNet` 仓库并推送（SSH）。书籍数据**远端为准**，只补本地独有文件 |
 | `scripts/book-chunk.mjs` | 把单体 `.book` 改写成「清单 + `.pXXX` 分块」（单块 ≤ 10 MiB，不拆代理对） |
 | `scripts/book-index-merge.mjs` | 合并书目索引：以远端为基底，只补本地独有条目，防止覆盖线上发布 |
@@ -194,7 +195,7 @@ python -m http.server 8123
 
 | 文档 | 内容 |
 |---|---|
-| [DEPLOY.md](DEPLOY.md) | 部署与运维：Vercel / Netlify / Pages、环境变量、DNS、缓存、故障表 |
+| [DEPLOY.md](DEPLOY.md) | 部署与运维：Vercel / Pages、环境变量、DNS、缓存、故障表 |
 | [CDN.md](CDN.md) | 书籍数据源三层链路、版本戳与缓存、jsDelivr 限制、验收命令 |
 | [book/README.md](https://github.com/Chengxidaxia/BookBlackNet/blob/main/README.md) | 群书阁：页面、格式体系（`.book` / `.bookp` / `.zip` / `.epub`）、加密与账号 |
 | [CLIENTApplication/README.md](CLIENTApplication/README.md) | 桌面客户端的构建、启动器与功能对照 |

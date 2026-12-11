@@ -169,14 +169,22 @@ console.log('\n[同源反代] 判定与降级\n');
     '/gw/api.github.com/repos/o/r/contents/docs/books/index.json?ref=main');
 }
 
-/* T12 默认值：不传任何配置也不炸，mode=auto、base=/proxy */
+/* T12 默认值：不传任何配置也不炸。默认 off（合规），base 仍保留 /proxy 兼容旧配置 */
 {
   const { create, calls } = load(() => res(200, '{}', 'application/json'));
   const net = create();
-  eq('T12 默认 auto', net.config.mode, 'auto');
+  eq('T12 默认 off（合规）', net.config.mode, 'off');
   eq('T12 默认 base', net.config.base, '/proxy');
   await net.fetch('https://api.github.com/user');
-  eq('T12 无白名单时跨域都可代理', calls, ['/proxy/api.github.com/user']);
+  eq('T12 默认不代理，直连', calls, ['https://api.github.com/user']);
+}
+
+/* T12b 显式开 auto 时（仅限自建允许反代的通道）仍按老规则工作 */
+{
+  const { create, calls } = load(() => res(200, '{}', 'application/json'));
+  const net = create({ mode: 'auto', base: '/proxy' });
+  await net.fetch('https://api.github.com/user');
+  eq('T12b 显式 auto 时才代理', calls, ['/proxy/api.github.com/user']);
 }
 
 /* T13 skipOn：本页域名已在后端放行 → 直连，不发探测请求 */

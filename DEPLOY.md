@@ -1,6 +1,8 @@
 # 部署与运维
 
-> 线上两个站点都跑在 **Vercel**；Netlify 与 GitHub Pages 保留为备用通道。
+> 线上两个站点都跑在 **Vercel**；GitHub Pages 只作纯静态只读镜像。
+> **不使用任何「平台代理」**：Vercel 的 Acceptable Use Policy 禁止 proxy，
+> 第三方数据一律由自家 Function 查询（Fair Use 明确允许 Functions that query APIs）。
 > 书籍数据源的三层链路见 [CDN.md](CDN.md)。
 
 | 站点 | 域名 | Vercel 项目连的仓库 | 根目录 |
@@ -19,7 +21,7 @@
 | 项 | 值 |
 |---|---|
 | Framework Preset | Other |
-| Build Command | `bash scripts/netlify-build.sh`（脚本名沿用历史，Vercel 也在用） |
+| Build Command | `bash scripts/build.sh` |
 | Output Directory | `dist` |
 | Install Command | 无（没有依赖，`package.json` 只声明 `"type": "module"`） |
 | Node | 22.x |
@@ -36,7 +38,7 @@
 | `/feed.xml` → `/api/feed` | RSS 2.0，每次请求实时读 Discussions |
 | `/api/discussions`、`/api/gh/*`、`/api/oauth/*` | 同源 Function |
 | `/api/status` | 服务状态数据（读 Upstash `bn:status:v1`，见 §10）。**主站只作上游备用**，正式状态页是独立项目 |
-| `/proxy/<host>/*` → 对应上游 | 前端同源反代（见 §4） |
+| ~~`/proxy/<host>/*`~~ | **已删除**：平台代理违反 Vercel 条款，第三方数据改由自家 Function 查询（见 §4） |
 
 > **`cleanUrls` 的副作用**：`location.pathname` 里没有 `.html`，任何「按文件名比对」的逻辑都会失效
 > （导航高亮就踩过这个坑，现在按「去扩展名后比对」实现）。新写脚本时注意。
@@ -85,7 +87,7 @@
 | 仓库 | `Chengxidaxia/BookBlackNet`（**根即站点**，不是主仓库 + Base directory） |
 | Build Command | 无 |
 | Output Directory | `.` |
-| 配置 | 该仓库根的 `vercel.json`（`cleanUrls`、`/api/*`、`/proxy/*`、`/docs/books/*` 头） |
+| 配置 | 该仓库根的 `vercel.json`（`cleanUrls`、`/api/*`、`/api/repo`、`/api/gist`、`/docs/books/*` 头） |
 
 > **为什么连 `BookBlackNet` 而不是主仓库的 `book/` 目录**：读书是「同源优先」。
 > 连主仓库副本的话，线上写作台发布的新书不会出现在同源里，要等手动同步。
@@ -125,40 +127,36 @@
 
 ---
 
-## 4. 同源反代（后端零改动）
+## 4. 第三方数据访问：BFF，不做平台代理
 
-后端的 CORS 只放行固定域名。站点换域（预览域 / 自定义域 / 本机）时，前端会在
-「被拦或探不到」时自动把请求改写成站点同源路径，由 `vercel.json` 转发：
+**结论先写死：不要再加 `/proxy/<host>/<path>` 这类转发。**
 
-| 前端原本请求 | 改写为 | 转发到 |
+依据（2026-12 核对原文）：
+
+| 文档 | 原文 | 含义 |
 |---|---|---|
-| `https://api.blacknet.cc.cd/?first=24` | `/proxy/api.blacknet.cc.cd/?first=24` | 同上游 |
-| `https://api.github.com/...` | `/proxy/api.github.com/...` | 同上游 |
-| `https://raw.githubusercontent.com/...` | `/proxy/raw.githubusercontent.com/...` | 同上游 |
-| `oauth` / `upload` / `img.blacknet.cc.cd` | `/proxy/<host>/...` | 同上游 |
+| Vercel Acceptable Use Policy §2 | `Scrape, proxy, act as a VPN, or host media for hot-linking` | 用平台中转第三方流量属禁止行为 |
+| Vercel Fair Use Guidelines | `Never fair use: Proxies and VPNs / Media hosting for hot-linking` | 代理、图床外链明确不属于合理使用 |
+| 同上 | `Examples of fair use: Functions that query DBs or APIs` | 自家 Function 去查第三方 API 是**允许**的 |
 
-同源请求浏览器不做 CORS 校验、不发预检，所以上游一行都不用改。
+所以做成「业务接口」而不是「透传」：
 
-| 配置（`config.js → PROXY`） | 说明 |
-|---|---|
-| `mode: 'auto'`（默认） | 先试反代，站点没配这条转发（404）或网络错 → 本会话改直连，不再试 |
-| `mode: 'always'` | 只走反代，失败就失败（排查用） |
-| `mode: 'off'` | 完全直连 |
-| `skipOn` | 在该域名下跳过探测直接直连（生产域已豁免，省一次往返） |
-| `hosts` | 白名单，只放只读接口 |
+| 需求 | 旧做法（已删） | 现行做法 |
+|---|---|---|
+| 读文章列表 | `/proxy/api.blacknet.cc.cd/...` | `/api/discussions`（服务端固定 GraphQL 查询 + 缓存） |
+| 登录态 | `/proxy/oauth.../me` | `/api/gh/me`（服务端读 Cookie 问 GitHub） |
+| 书阁读/写书籍 | `/proxy/api.github.com/repos/...` | `book/api/repo.js`：`?text=1&p=` 读、`PUT ?p=` 写、`DELETE ?p=` 删，只允许 `docs/` 下路径 |
+| 书阁草稿箱 | `/proxy/api.github.com/gists...` | `book/api/gist.js`：`GET/POST/PATCH ?id=`，只转发 gist 字段 |
+| 图床图片 | `/proxy/img.blacknet.cc.cd/...` | 前端直接 `<img src="https://img.blacknet.cc.cd/...">`（`<img>` 不走 CORS，也不需要中转） |
 
-**主站的 `hosts` 里只有只读接口**：oauth / upload 依赖 Cookie，主站那份一律不进白名单。
-书阁那份包含 oauth / upload / img，是因为 Cookie 本身就在 `.blacknet.cc.cd` 下，同源代理会原样携带。
+前端 `PROXY` 配置已置为 `mode: 'off'`（`config.js` 两份），`net.js` 默认也是 `off`；
+代理代码保留只为「自建允许反代的通道」偶发使用，宿主平台不支持就别打开。
 
-排查：Console 会打印 `[proxy] 站内反代不可用（HTTP 404），本会话改直连：/proxy/...`；
-运行时状态在 `GB.net.state`（主站）/ `BKN.api.net.state`（书阁）的 `hits / misses / dead`。
-单测：`node scripts/test-proxy.mjs`。
-
----
+换域名部署被 CORS 拦时：把新域加进对应 Worker 的 CORS 白名单，**不要**恢复站点转发。
 
 ## 5. 构建产物与自检
 
-`scripts/netlify-build.sh` 的复制清单：
+`scripts/build.sh` 的复制清单：
 
 ```
 主站：index blog edit about contact sponsor archive subscribe 404
@@ -189,61 +187,44 @@
 本地先跑一遍：
 
 ```bash
-bash scripts/netlify-build.sh
+bash scripts/build.sh
 ```
 
 ---
 
-## 6. 备用通道：Netlify
-
-根目录 `netlify.toml` 仍然可用（构建 + redirects + headers 与 Vercel 基本等价）：
-
-| 项 | 值 |
-|---|---|
-| Build command | `bash scripts/netlify-build.sh` |
-| Publish directory | `dist` |
-| 环境变量 | 同 §1.2，外加 `BOOKS_INCLUDE=0` |
-
-书阁走 Netlify 时连 `BookBlackNet` 仓库，Base directory 留空、无构建、`publish = "."`。
-
-> Netlify 只读取 **Base directory 下面**的 `netlify.toml`。用 `book/` 里的那份配置时，
-> Base directory 必须填 `book`，否则读的是根目录那份（主站配置）。
-> 本机预览：`netlify dev`（会自动跑一次构建，起 8888）。
-
-## 7. 备用通道：GitHub Pages
+## 6. 备用通道：GitHub Pages
 
 `.github/workflows/static.yml` 在 push 到 `main` 时把**整个仓库**作为站点发布，
 `CNAME`（内容 `grp.blacknet.cc.cd`）随仓库下发。
 
 - 书籍数据不在仓库里（`book/` 已 gitignore），所以 Pages 上 `/book/` 只是空壳；
-- 没有 `/proxy/*` 转发，`net.js` 收到 404 会自动降级直连，功能不受影响；
+- 没有后端 Function，`/api/*` 全部 404；页面能开但读不到数据，仅供静态内容兜底；
 - 与 Vercel 同时在跑会导致 DNS 抢流量，**只在 Vercel 故障时临时切回**。
 
 ---
 
-## 8. 故障排查
+## 7. 故障排查
 
 | 现象 | 原因 | 处理 |
 |---|---|---|
-| Vercel 构建报 `!! 产物缺少 xxx` | 关键文件没进仓库 | 本地跑一遍 `bash scripts/netlify-build.sh` 复现，补齐再 push |
+| Vercel 构建报 `!! 产物缺少 xxx` | 关键文件没进仓库 | 本地跑一遍 `bash scripts/build.sh` 复现，补齐再 push |
 | 构建报 `!! 清单分块缺失` | `.book` 清单里引用的 `.pXXX` 没提交 | 跑 `node scripts/book-chunk.mjs --dry` 看清单，补齐分块 |
 | 构建报 `!! 缺少加密信息` | 有人把明文 `.book` 提交进来了 | 用站点重新发布那本书，或 `book-chunk.mjs` 重写 |
 | 构建成功但页面 404 | Output Directory 被面板手改 | 改回 `dist`，或删掉面板里的覆盖值让 `vercel.json` 生效 |
 | 首页一片空白 | 缺 `GH_TOKEN`，Function 读不到 Discussions | 补变量后 Redeploy |
 | 导航高亮全部失效 | `cleanUrls` 下 pathname 无 `.html` | 比对前去掉扩展名 |
-| Console 报 CORS | 上游白名单没有当前域 | 让前端走反代（`auto` 已是默认），或把域加进 Worker 白名单 |
+| Console 报 CORS | 上游白名单没有当前域 | 把域加进对应 Worker 的 CORS 白名单；**不要**再开站点 `/proxy` 转发（违反平台条款） |
 | 登录后刷新掉登录 | Cookie Domain / `FRONTEND_URL` / 回调地址不一致 | 三处都必须是 `*.blacknet.cc.cd` 体系内的域 |
 | 发布后书籍还是旧的 | CDN 边缘缓存 | 发布成功会 `bustCdn()` 换版本戳；全网刷新见 [CDN.md](CDN.md) §2 |
 | 书阁仓库改了线上却没变 | 同步脚本的 push 被静默吞掉 | 手动 `git push` 后核对 `git ls-remote origin main`，SHA 变了才算成功 |
 
 ---
 
-## 9. 回滚
+## 8. 回滚
 
 | 平台 | 操作 |
 |---|---|
 | Vercel | Deployments → 选上一个成功部署 → **Promote to Production** |
-| Netlify | Deploys → 选上一次成功部署 → **Publish deploy** |
 | 书阁数据 | 书籍在 `BookBlackNet` 仓库，`git revert` 对应提交即可；书目索引是 `docs/books/index.json` |
 | 域名 | 把 CNAME 改回上一家（Pages 的 A 记录需重新加回），几分钟生效 |
 

@@ -1,5 +1,5 @@
 // test-gh-core.mjs — GitHub 登录态 Function 核心逻辑单测（mock fetch）
-import { handleGh } from '../book/netlify/functions/gh-core.mjs';
+import { handleGh } from '../book/lib/gh-core.mjs';
 
 let pass = 0, fail = 0;
 async function t(name, fn) {
@@ -37,8 +37,8 @@ await t('/logout 清 Cookie 返回 ok', async () => {
   const c = r.headers.get('Set-Cookie') || '';
   assert(/github_token=/.test(c) && /Max-Age=0/.test(c) && /Domain=\.blacknet\.cc\.cd/.test(c));
 });
-await t('带前缀路径也能路由（/.netlify/functions/gh-auth/me）', async () => {
-  const r = await handleGh(req('GET', '/.netlify/functions/gh-auth/me', 'github_token=TOK'), async () => new Response(JSON.stringify(GOOD), { status: 200 }));
+await t('带任意前缀也能路由（/prefix/gh-auth/me）', async () => {
+  const r = await handleGh(req('GET', '/prefix/gh-auth/me', 'github_token=TOK'), async () => new Response(JSON.stringify(GOOD), { status: 200 }));
   assert(r.status === 200);
 });
 await t('未知路径 401（无 Cookie）', async () => {

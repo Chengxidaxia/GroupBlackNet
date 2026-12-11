@@ -1,4 +1,4 @@
-// 经 Netlify 代理补抓最后 2 张图并上传 pixhost
+// 补抓最后 2 张图并上传 pixhost（一次性运维脚本）
 import fs from 'node:fs';
 const MAP = 'K:/GroupBlackNet/_img-migrate/imgmap.json';
 const FILES = 'K:/GroupBlackNet/_img-migrate/files';

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # ============================================================
-# netlify-build.sh — Netlify 发布目录组装
+# build.sh — 发布目录组装（Vercel / 本地预览共用）
 # 只把「站点真正需要的东西」复制到 dist/，源码与本地工具不进产物。
 #
-# 本地：bash scripts/netlify-build.sh
-# 瘦身：BOOKS_INCLUDE=0 bash scripts/netlify-build.sh   （产物不带 .book）
-# 换目录：DIST_DIR=dist2 bash scripts/netlify-build.sh
+# 本地：bash scripts/build.sh
+# 瘦身：BOOKS_INCLUDE=0 bash scripts/build.sh   （产物不带 .book）
+# 换目录：DIST_DIR=dist2 bash scripts/build.sh
 # ============================================================
 set -euo pipefail
 
@@ -24,7 +24,7 @@ fi
 # 此时降级为就地覆盖，构建仍继续，只是可能残留上一轮的孤儿文件。
 if [ -d "$DIST" ]; then
   if ! rm -rf "$DIST" 2>/dev/null; then
-    echo "! 无法清空 $DIST，改为就地覆盖（本机限制，Netlify 上不会出现）" >&2
+    echo "! 无法清空 $DIST，改为就地覆盖（本机 safe-delete 限制）" >&2
   fi
 fi
 mkdir -p "$DIST"
@@ -72,7 +72,6 @@ if [ -d "$ROOT/book" ]; then
 fi
 
 # ---- 清理开发期残留 ----
-rm -f  "$DIST/book/netlify.toml" 2>/dev/null || true
 find "$DIST" -name '.DS_Store' -delete 2>/dev/null || true
 find "$DIST" -name '*.map' -delete 2>/dev/null || true
 

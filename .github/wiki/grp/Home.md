@@ -51,7 +51,7 @@
 
 ```bash
 # 本地预览主站（构建到 dist/）
-bash scripts/netlify-build.sh && npx serve dist -l 8080
+bash scripts/build.sh && npx serve dist -l 8080
 
 # 本地预览书阁（纯静态，直接起服务）
 python -m http.server 8792 --bind 127.0.0.1   # 在 book/ 里跑

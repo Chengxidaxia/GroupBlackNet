@@ -1,5 +1,5 @@
 // _lib.mjs — Vercel 适配层：Node req/res ↔ Web Request/Response
-// core 模块保持 Netlify 时代的纯函数签名（Web Request → Response），零改动复用。
+// core 模块保持平台无关的纯函数签名（Web Request → Response），零改动复用。
 
 export function toWebRequest(req) {
   const url = 'https://' + (req.headers.host || 'localhost') + req.url;

@@ -1,6 +1,6 @@
 // oauth.js — Vercel Function：GitHub OAuth 全量（/api/oauth/*）
 import { toWebRequest, sendResponse } from './_lib.mjs';
-import { handleOauth } from '../netlify/functions/oauth-core.mjs';
+import { handleOauth } from '../lib/oauth-core.mjs';
 
 export default async function handler(req, res) {
   try {
