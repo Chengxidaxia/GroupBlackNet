@@ -87,7 +87,7 @@
 | 仓库 | `Chengxidaxia/BookBlackNet`（**根即站点**，不是主仓库 + Base directory） |
 | Build Command | 无 |
 | Output Directory | `.` |
-| 配置 | 该仓库根的 `vercel.json`（`cleanUrls`、`/api/*`、`/api/repo`、`/api/gist`、`/docs/books/*` 头） |
+| 配置 | 该仓库根的 `vercel.json`（`cleanUrls`、`/api/*`、`/api/repo`、`/docs/books/*` 头） |
 
 > **为什么连 `BookBlackNet` 而不是主仓库的 `book/` 目录**：读书是「同源优先」。
 > 连主仓库副本的话，线上写作台发布的新书不会出现在同源里，要等手动同步。
@@ -146,7 +146,7 @@
 | 读文章列表 | `/proxy/api.blacknet.cc.cd/...` | `/api/discussions`（服务端固定 GraphQL 查询 + 缓存） |
 | 登录态 | `/proxy/oauth.../me` | `/api/gh/me`（服务端读 Cookie 问 GitHub） |
 | 书阁读/写书籍 | `/proxy/api.github.com/repos/...` | `book/api/repo.js`：`?text=1&p=` 读、`PUT ?p=` 写、`DELETE ?p=` 删，只允许 `docs/` 下路径 |
-| 书阁草稿箱 | `/proxy/api.github.com/gists...` | `book/api/gist.js`：`GET/POST/PATCH ?id=`，只转发 gist 字段 |
+| 书阁草稿箱 | `/proxy/api.github.com/gists...` | `book/api/repo.js` 的 `?gist=` 分支：list / get / create / update，只转发 gist 字段 |
 | 图床图片 | `/proxy/img.blacknet.cc.cd/...` | 前端直接 `<img src="https://img.blacknet.cc.cd/...">`（`<img>` 不走 CORS，也不需要中转） |
 
 前端 `PROXY` 配置已置为 `mode: 'off'`（`config.js` 两份），`net.js` 默认也是 `off`；
