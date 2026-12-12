@@ -113,7 +113,7 @@
 |---|---|---|---|
 | `grp.blacknet.cc.cd` | CNAME | `56439f02d4832c87.vercel-dns-017.com`（Vercel 项目专用值，不是 `cname.vercel-dns.com`） | `groupblacknet`（根目录 `.`） |
 | `book.blacknet.cc.cd` | CNAME | 同上 | `bookblacknet`（根目录 `.`，独立仓库 BookBlackNet） |
-| `status.blacknet.cc.cd` | CNAME | 同上，**代理状态选「仅 DNS」灰云** | `groupblacknet-status`（根目录 `status`，本仓库子目录） |
+| `status.blacknet.cc.cd` | CNAME | 同上，**代理状态选「仅 DNS」灰云** | `blacknet-status`（根目录 `.`，独立仓库 `StatusBlackNet`） |
 
 要点：
 
@@ -230,11 +230,19 @@ bash scripts/build.sh
 
 ---
 
-## 10. 服务状态页（status.blacknet.cc.cd）
+## 10. 服务状态页（status.blacknet.cc.cd/bnet）
 
-**状态页是一个独立项目**：页面在 Vercel 项目 `groupblacknet-status`（根目录 `status/`），
-与主站 `groupblacknet`、书阁 `bookblacknet` 分开部署、分开回滚。主站与书阁里**没有**状态界面，
-只有页脚的一个外链指过来。
+**状态页已经独立成仓库 `Chengxidaxia/StatusBlackNet`**，本仓库不再包含它的源码，
+只保留 `api/status.js` 作为它的备用上游。Vercel 项目 `blacknet-status` 的 Root Directory 是仓库根，
+与主站 `groupblacknet`、书阁 `bookblacknet` 分开部署、分开回滚。
+
+| 地址 | 内容 |
+|---|---|
+| `https://status.blacknet.cc.cd/` | 入口 hub 页，目前只指向 `/bnet` |
+| `https://status.blacknet.cc.cd/bnet` | 状态页 |
+| `https://status.blacknet.cc.cd/api/bnet/status` | 只读取数接口 |
+
+主站与书阁里**没有**状态界面，只有页脚的一个外链指过来。
 
 分工一句话：**CF 只当探针，Vercel 只当页面**。
 
@@ -245,25 +253,29 @@ CF Worker「status-probe」 cron 每 2 分钟   ← 只在后台写库，不对�
 Upstash Redis  键 bn:status:v1
       │  最近 24 小时逐次位串 + 最近 90 天日聚合（含每项样本数 cnt）
       ▼
-status/api/status.js（独立项目自带函数，边缘缓存 30 秒）
+StatusBlackNet/api/bnet/status.js（边缘缓存 30 秒）
       ▼
-status/index.html  →  https://status.blacknet.cc.cd/   ← 根路径直接出页面，没有任何跳转
+StatusBlackNet/bnet/index.html  →  https://status.blacknet.cc.cd/bnet
 ```
 
 ### 10.1 探活 Worker
 
 | 项 | 值 |
 |---|---|
-| 源码 | `backend/status-probe.blacknet.cc.cd.js` |
-| 配置 | `backend/wrangler.status.toml`（name `status-probe`，cron `*/2 * * * *`） |
+| 源码 | `StatusBlackNet/worker/status-probe.js`（**真源在新仓库**） |
+| 配置 | `StatusBlackNet/worker/wrangler.toml`（name `status-probe`，cron `*/2 * * * *`） |
 | 自定义域 | **不绑**：只跑 cron，调试用 workers.dev 的 `/run`，避免与 `status.` 的 Vercel CNAME 冲突 |
 
 ```cmd
-wrangler login
-wrangler deploy -c backend\wrangler.status.toml
-wrangler secret put UPSTASH_REDIS_REST_URL -c backend\wrangler.status.toml
-wrangler secret put UPSTASH_REDIS_REST_TOKEN -c backend\wrangler.status.toml
+git clone git@github.com:Chengxidaxia/StatusBlackNet.git
+cd StatusBlackNet
+wrangler deploy -c worker\wrangler.toml
+wrangler secret put UPSTASH_REDIS_REST_URL -c worker\wrangler.toml
+wrangler secret put UPSTASH_REDIS_REST_TOKEN -c worker\wrangler.toml
 ```
+
+本机 `backend/status-probe.blacknet.cc.cd.js`、`backend/wrangler.status.toml` 是拆分前的旧副本，
+已不参与部署；改探针请改新仓库。
 
 **顺序不能反**：Worker 还不存在时 `secret put` 会问
 `There doesn't seem to be a Worker called "status-probe". Do you want to create a new Worker…?`，
@@ -279,7 +291,7 @@ wrangler secret put UPSTASH_REDIS_REST_TOKEN -c backend\wrangler.status.toml
 ### 10.2 独立项目的文件与部署
 
 **样式沿用主站设计系统**（`assets/site.css`）：设计令牌、基础排版、按钮，以及第 10 节
-「服务状态页（`.st-*`）」整段，取值逐一照搬。独立项目把这一套抽成了 `status/style.css`，
+「服务状态页（`.st-*`）」整段，取值逐一照搬。独立项目把这一套抽成了 `bnet/style.css`，
 **改样式要两边一起改**。
 
 版式：标题 → 总状态横幅 → 工具条（最后检测 / 刷新）→ 服务卡片列表（按分组）→ 近 7 天可用率表格 → 一行页脚。
@@ -288,18 +300,24 @@ wrangler secret put UPSTASH_REDIS_REST_TOKEN -c backend\wrangler.status.toml
 每张卡片：左色边 + 状态圆点 + 名称 + 可点 URL + 右侧 `毫秒 / 24h·7天可用率` + 下方 **48 格细条**
 （`--bar-h:6px`，移动端 4px，每格 30 分钟；桶里掉过一次就标红）。
 
-| 文件 | 作用 |
+| 文件（在 `StatusBlackNet` 仓库） | 作用 |
 |---|---|
-| `status/style.css` | 设计令牌 + `.st-*` 全套（与 `assets/site.css` 同源） |
-| `status/index.html` | 页面骨架 |
-| `status/app.js` | 拉 `/api/status`，分组渲染卡片与 7 天表格 |
-| `status/api/status.js` | 取数：**优先直连 Upstash**；本项目没配密钥时回退到 `grp.blacknet.cc.cd/api/status` |
-| `status/vercel.json` | 缓存与安全头（无 rewrite，`/api/status` 走约定式路由） |
+| `bnet/style.css` | 设计令牌 + `.st-*` 全套（与 `assets/site.css` 同源） |
+| `bnet/index.html` | 状态页骨架 |
+| `bnet/app.js` | 拉 `/api/bnet/status`，分组渲染卡片与 7 天表格 |
+| `api/bnet/status.js` | 取数：**优先直连 Upstash**；没配密钥时回退到 `grp.blacknet.cc.cd/api/status` |
+| `vercel.json` | `/bnet` → `/bnet/index.html` rewrite；安全头与 0 缓存 |
+| `index.html` | 根入口 hub 页，目前只指向 `/bnet` |
+| `worker/` | 探针源码 + wrangler 配置（10.1） |
+| `tools/` | 本地预览、合成数据、探针单测 |
 | `api/status.js`（主站那份） | 只是上游备用，主站不再有状态页 |
 
 页面每 30 秒拉一次，标签页隐藏时暂停；`Cache-Control: s-maxage=30` 压住 Upstash 读取次数。
 
-**探测项 25 个**（`backend/status-probe.blacknet.cc.cd.js` 的 `TARGETS`），按 `group` 分四组显示：
+> 根 `index.html` 是交接占位页。接手方要在域名根上放自己的东西，直接覆盖 `index.html`，
+> 并把 `vercel.json` 里 `/bnet` 的 rewrite 一并去掉即可，状态页不受影响。
+
+**探测项 25 个**（`StatusBlackNet/worker/status-probe.js` 的 `TARGETS`），按 `group` 分四组显示：
 
 | 组 | 内容 |
 |---|---|
@@ -313,21 +331,19 @@ wrangler secret put UPSTASH_REDIS_REST_TOKEN -c backend\wrangler.status.toml
 **只能在末尾追加**：`hist` 里每条是位串，位序就是 `TARGETS` 顺序，插在中间会让历史错位
 （新增位在旧位串里读不到，`bucketize` 会跳过并保留 null，不会误判）。
 
-**部署靠 Git 集成，不用 CLI**：项目 Root Directory 指向仓库内的 `status`，
-所以 `cd status && vercel deploy` 会报 `Root Directory "status" does not exist`
-（CLI 上传的已是该目录内容，Vercel 又按项目设置去找 `status/status`）。
-改完直接 `git push`，两个项目会各自构建：主站构建仓库根，状态页只构建 `status/`。
+**部署靠 Git 集成，不用 CLI**：项目 Root Directory 是**仓库根**（留空），
+所以 `git push` 到 `StatusBlackNet` 的 `main` 就直接构建。
+主站 `groupblacknet` 构建 `GroupBlackNet` 仓库根，两个项目互不相干。
 
-> 项目设置里 Root Directory 必须是 `status`。若被改成 `.`，push 时会把整个主站构建进这个项目，
-> `status.blacknet.cc.cd` 就变成主站首页了。
+> 项目设置里 Root Directory 必须留空。若填成 `bnet`，`api/` 就找不到，接口 404；
+> 若把项目连回 `GroupBlackNet` 仓库，`status.blacknet.cc.cd` 会变成主站首页。
 >
-> `status/package.json` 的 `"type": "module"` **不能删**。Git 集成构建时整个仓库都在
-> `/var/task` 下，仓库根的 `package.json` 也是 `type: module`；Vercel 默认把 `api/*.js`
+> 根 `package.json` 的 `"type": "module"` **不能删**。Vercel 默认把 `api/*.js`
 > 编译成 CommonJS，运行时却按 ESM 解析，会直接 500 并报
 > `ReferenceError: exports is not defined in ES module scope`。声明 module 后 Vercel 不再做转换。
 
-想让它彻底不依赖主站：在 `groupblacknet-status` 项目里补 `UPSTASH_REDIS_REST_URL` /
-`UPSTASH_REDIS_REST_TOKEN`（与探活 Worker 用同一组值），`/api/status` 就会直连 Upstash，
+想让它彻底不依赖主站：在 `blacknet-status` 项目里补 `UPSTASH_REDIS_REST_URL` /
+`UPSTASH_REDIS_REST_TOKEN`（与探活 Worker 用同一组值），`/api/bnet/status` 就会直连 Upstash，
 不再经过 `grp.blacknet.cc.cd`。不配也能用，只是多一跳。
 
 ### 10.3 数据结构

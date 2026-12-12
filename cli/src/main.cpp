@@ -724,7 +724,7 @@ int cmdStatus(const Args& a) {
     }
   }
 
-  std::cout << "\n" << cDim("图形版：https://status.blacknet.cc.cd/") << "\n";
+  std::cout << "\n" << cDim("图形版：https://status.blacknet.cc.cd/bnet") << "\n";
   return EX_OK;
 }
 

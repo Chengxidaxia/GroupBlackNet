@@ -138,7 +138,7 @@ bn status --incidents 5              :: 每个服务列 5 条故障段（默认 
 bn status --json                     :: 全量数据（含 hist 算出的可用率、故障段起止）
 ```
 
-和 <https://status.blacknet.cc.cd/> 同一份数据、同一套算法：相邻故障段空档 ≤ 10 分钟合并成一段，
+和 <https://status.blacknet.cc.cd/bnet> 同一份数据、同一套算法：相邻故障段空档 ≤ 10 分钟合并成一段，
 可用率按探测点算，样本不足 5 次的当天不给百分比。
 
 ### 发稿

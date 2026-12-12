@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | 群档案（主站） | [grp.blacknet.cc.cd](https://grp.blacknet.cc.cd) · [blacknet.cc.cd](https://blacknet.cc.cd) | 文章、评论、公告，数据来自 Discussions | 主仓库根目录 | 仓库根 |
 | 群书阁 | [book.blacknet.cc.cd](https://book.blacknet.cc.cd) | 长篇阅读器 + 写作编辑器 + 作品集 | 主仓库 `book/`，另有独立仓库 [BookBlackNet](https://github.com/Chengxidaxia/BookBlackNet) | `book` |
-| 服务状态 | [status.blacknet.cc.cd](https://status.blacknet.cc.cd) | 各站点每 2 分钟探测一次，展示可用率与故障记录 | 主仓库 `status/` | `status` |
+| 服务状态 | [status.blacknet.cc.cd/bnet](https://status.blacknet.cc.cd/bnet) | 各站点每 2 分钟探测一次，展示可用率与故障记录 | 独立仓库 [StatusBlackNet](https://github.com/Chengxidaxia/StatusBlackNet) | 仓库根 |
 
 ## 一张图
 
@@ -73,11 +73,14 @@ bash scripts/sync-book-repo.sh
 别只看 `X-Vercel-Cache: HIT`：边缘缓存命中时返回的是旧文件。加个随机参数再请求：
 
 ```bash
-curl -s "https://status.blacknet.cc.cd/app.js?cb=$RANDOM" | md5sum
+curl -s "https://status.blacknet.cc.cd/bnet/app.js?cb=$RANDOM" | md5sum
 md5sum status/app.js
 ```
 
 或者用 `node .workbuddy/preview/wait-file.mjs <本地文件> <线上URL> <轮询次数>` 自动轮询到一致。
+
+> 状态页源码已迁到独立仓库 `StatusBlackNet`（本地也在 `K:\StatusBlackNet`），
+> 上面命令里的本地路径要相应改成那个仓库。主仓库不再有 `status/`。
 
 ## 仓库文档
 
