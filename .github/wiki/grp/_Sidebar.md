@@ -1,4 +1,4 @@
-**[群档案主站](https://grp.blacknet.cc.cd)** · [服务状态](https://status.blacknet.cc.cd/bnet) · [Wiki](https://wiki.chengxidaxia.de5.net/) · [书阁 Wiki（备用）](https://github.com/Chengxidaxia/BookBlackNet/wiki)
+**[群档案主站](https://grp.blacknet.cc.cd)** · [服务状态](https://status.blacknet.cc.cd/bnet) · [Wiki](https://wiki.chengxidaxia.de5.net/) · [Wiki 备用](https://prtcwiki.traesite.cn/)
 
 ---
 
