@@ -1,4 +1,4 @@
-**[群书阁](https://book.blacknet.cc.cd)** · [主站](https://grp.blacknet.cc.cd) · [主站 Wiki](https://github.com/Chengxidaxia/GroupBlackNet/wiki)
+**[群书阁](https://book.blacknet.cc.cd)** · [主站](https://grp.blacknet.cc.cd) · [Wiki](https://wiki.chengxidaxia.de5.net/) · [主站 Wiki（备用）](https://github.com/Chengxidaxia/GroupBlackNet/wiki)
 
 ---
 
