@@ -12,7 +12,8 @@
     { "source": "/api/gh/:path*", "destination": "/api/gh" },
     { "source": "/api/oauth/:path*", "destination": "/api/oauth" },
     { "source": "/api/oauth", "destination": "/api/oauth" },
-    { "source": "/api/content", "destination": "/api/content" }
+    { "source": "/api/content", "destination": "/api/content" },
+    { "source": "/api/imgup", "destination": "/api/imgup" }
   ],
   "headers": [
     {

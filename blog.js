@@ -9,7 +9,7 @@
 
   const API_URL = (window.BLACKNET && window.BLACKNET.API_URL) || 'https://api.blacknet.cc.cd';
   const OAUTH_BASE = (window.BLACKNET && window.BLACKNET.OAUTH_BASE) || 'https://oauth.blacknet.cc.cd';
-  const UPLOAD_URL = (window.BLACKNET && window.BLACKNET.UPLOAD_URL) || 'https://upload.blacknet.cc.cd';
+  const UPLOAD_URL = (window.BLACKNET && window.BLACKNET.UPLOAD_URL) || '/api/imgup';
   // 跨域只读接口统一走网络层：站点配了同源反代就走反代，没有就直连
   const netFetch = (window.GB && GB.net && GB.net.fetch) ? GB.net.fetch : fetch;
   const DEFAULT_AVATAR = (window.BLACKNET && window.BLACKNET.DEFAULT_AVATAR) || 'https://github.githubassets.com/images/modules/logos_page/GitHub-Mark.png';
@@ -522,6 +522,28 @@
   }
 
   /* ================= 评论编辑器（Vditor） ================= */
+  // 图片上传：同源 Function /api/imgup → pixhost.to 直链
+  // （旧通道 https://upload.blacknet.cc.cd 已下线：域名仍指 Vercel，但返回 DEPLOYMENT_NOT_FOUND）
+  const IMG_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/svg+xml'];
+  const IMG_MAX = 5 * 1024 * 1024;
+  async function uploadImage(file) {
+    if (!file) throw new Error('未选择图片');
+    if (!IMG_TYPES.includes(file.type)) throw new Error('仅支持 JPEG / PNG / GIF / WEBP / SVG');
+    if (file.size > IMG_MAX) throw new Error('图片不能超过 5MB');
+    const fd = new FormData();
+    fd.append('file', file);
+    let res;
+    try { res = await fetch(UPLOAD_URL, { method: 'POST', body: fd }); }
+    catch (e) { throw new Error('网络错误'); }
+    const data = await res.json().catch(() => ({}));
+    const map = data && data.data && data.data.succMap;
+    const url = (data && data.data && data.data.url) || (map && (map[file.name] || Object.values(map)[0]));
+    if (!res.ok || data.code !== 0 || !url) {
+      throw new Error((data && (data.msg || data.error)) || ('HTTP ' + res.status));
+    }
+    return url;
+  }
+
   async function initVditor() {
     const host = $('vditor-container');
     if (!host) return;
@@ -552,12 +574,15 @@
       icon: 'ant',
       theme: document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'classic',
       upload: {
-        url: `${UPLOAD_URL}/`,
-        fieldName: 'file',
         accept: 'image/jpeg,image/png,image/gif,image/webp,image/svg+xml',
-        max: 32 * 1024 * 1024,
-        multiple: false,
-        withCredentials: true
+        handler: (files) => {
+          const f = files && files[0];
+          if (!f) return null;
+          uploadImage(f)
+            .then(url => { try { vditorInstance.insertValue('![](' + url + ')'); } catch (e) {} })
+            .catch(e => toast(e.message || '图片上传失败'));
+          return null;      // 已自行插入，不让 Vditor 再处理
+        }
       },
       toolbar: [
         'emoji', 'headings', 'bold', 'italic', 'strike', 'link', '|',

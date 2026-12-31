@@ -11,7 +11,7 @@ window.BLACKNET = {
   OAUTH_BASE:     '/api/oauth',                        // GitHub OAuth（登录/评论/反应/顶/发帖）
   API_URL_CF:     'https://api.blacknet.cc.cd',        // 兜底：CF api Worker
   OAUTH_BASE_CF:  'https://oauth.blacknet.cc.cd',      // 兜底：CF oauth Worker
-  UPLOAD_URL:     'https://upload.blacknet.cc.cd',     // 图片上传（旧；新图走 pixhost，见 imgup）
+  UPLOAD_URL:     '/api/imgup',                        // 图片上传（同源 Function → pixhost.to）
   DEFAULT_AVATAR: 'https://github.githubassets.com/images/modules/logos_page/GitHub-Mark.png',
   DEFAULT_ICON:   'https://grp.blacknet.cc.cd/img/pole.jpg',
 
