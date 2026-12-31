@@ -16,7 +16,7 @@ BEGIN
             VALUE "FileDescription",  "群档案客户端"
             VALUE "FileVersion",      "1.0.2"
             VALUE "InternalName",     "GroupBlackNet"
-            VALUE "LegalCopyright",   "Copyright (C) 2026 Chengxidaxia"
+            VALUE "LegalCopyright",   "Copyright (C) 2027 Chengxidaxia"
             VALUE "OriginalFilename", "GroupBlackNet.exe"
             VALUE "ProductName",      "群档案客户端"
             VALUE "ProductVersion",   "1.0.2"
